@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>點名系統｜補習班出缺席與家長溝通（雛形）</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+/* ===== 色彩變數（淺色／深色模式） ===== */
+:root{--bg:#f6f7f4;--surface:#fff;--ink:#1d2b3a;--mute:#5d6b78;--line:#dfe3e0;--brand:#1f6f5c;--brand-ink:#fff;--ok:#2e7d5b;--absent:#c0392b;--leave:#a3670b;--late:#5b5fc7;--soft:#e8f1ee;
+  --chatbg:#7f9cc8;--bub:#fff;--bubink:#1d2b3a;--chatmeta:#f3f6fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191d;--surface:#1c2328;--ink:#e8edf0;--mute:#9aa8b3;--line:#2d373e;--brand:#4fb89c;--brand-ink:#0d1a16;--soft:#20302c;--ok:#5cc596;--absent:#f0776a;--leave:#e0a948;--late:#9a9df0;
+  --chatbg:#26303a;--bub:#36424d;--bubink:#e8edf0;--chatmeta:#9aa8b3}}
+:root[data-theme="dark"]{--bg:#14191d;--surface:#1c2328;--ink:#e8edf0;--mute:#9aa8b3;--line:#2d373e;--brand:#4fb89c;--brand-ink:#0d1a16;--soft:#20302c;--ok:#5cc596;--absent:#f0776a;--leave:#e0a948;--late:#9a9df0;
+  --chatbg:#26303a;--bub:#36424d;--bubink:#e8edf0;--chatmeta:#9aa8b3}
+:root{color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Huninn","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+
+/* ===== 版面：頁首、角色切換、分頁 ===== */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{font-size:20px;font-weight:700;color:var(--brand);letter-spacing:.04em}
+.logo small{display:block;font-size:12px;font-weight:400;color:var(--mute);letter-spacing:0}
+.roles{display:flex;align-items:center;gap:8px;margin-left:auto}
+.roles label{font-weight:700;color:var(--ink)}
+.roles select{min-width:110px;border-color:var(--brand);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);background:var(--surface);overflow-x:auto}
+nav button{border:0;background:none;font:inherit;color:var(--mute);padding:8px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-current="true"]{color:var(--ink);font-weight:500;border-bottom-color:var(--brand)}
+.badge{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--absent);color:var(--surface);font-size:12px;line-height:20px;text-align:center}
+main{max-width:1000px;margin:0 auto;padding:22px 20px 60px}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:16px;margin:26px 0 8px}
+.sub{color:var(--mute);margin:0 0 16px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+
+/* ===== 表格與通用元件 ===== */
+.wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mute);font-size:13px;background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.pick{cursor:pointer}
+tbody tr.pick:hover{background:var(--soft)}
+tr.warn td{background:color-mix(in srgb,var(--absent) 9%,transparent)}
+tr.warn td:first-child{box-shadow:inset 4px 0 var(--absent)}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:var(--soft);color:var(--brand);margin:1px 3px 1px 0}
+.tag.lg{font-size:16px;padding:3px 12px;margin:3px 4px 3px 0}
+.hi{color:var(--ink);font-weight:700}
+.dim{color:var(--mute)}
+/* 新增資料表單 */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.form fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:8px;margin:0;padding:8px 12px}
+.form legend{font-size:13px;color:var(--mute);padding:0 4px}
+.form fieldset label{display:inline-flex;flex-direction:row;align-items:center;gap:4px;margin:2px 14px 2px 0;font-size:15px;color:var(--ink)}
+.form .actions{grid-column:1/-1;margin-top:0}
+.form h4{grid-column:1/-1;margin:6px 0 -4px;font-size:14px}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin:0 0 18px}
+.kpis b{font-size:26px;display:block;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpis span{color:var(--mute);font-size:13px}
+.detail{margin-top:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px}
+.detail p{margin:2px 0}
+.empty{padding:40px 16px;text-align:center;color:var(--mute);background:var(--surface);border:1px dashed var(--line);border-radius:10px}
+.btn{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:500}
+.btn.small{font-size:13px;padding:4px 12px}
+.flash{padding:10px 14px;margin:0 0 14px;border-radius:10px;background:var(--soft);border:1px solid var(--brand);color:var(--ink)}
+.flash.err{border-color:var(--absent);color:var(--absent);background:var(--surface)}
+.note{font-size:13px;color:var(--mute)}
+.hint{padding:8px 12px;margin:0 0 12px;border-radius:8px;background:var(--surface);border:1px dashed var(--leave);font-size:14px}
+/* 狀態小標籤：出席／缺席／請假／遲到、通知狀態 */
+.pill{display:inline-block;font-size:12px;line-height:1.5;padding:0 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.c-ok{color:var(--ok)}.c-absent{color:var(--absent)}.c-leave{color:var(--leave)}.c-late{color:var(--late)}.c-mute{color:var(--mute)}
+.redbadge{display:inline-block;font-size:12px;padding:0 8px;border-radius:999px;background:var(--absent);color:var(--surface);white-space:nowrap}
+
+/* ===== 老師點名畫面 ===== */
+.roll{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.rrow .who{flex:1 1 170px}
+.rrow .who .note{display:block}
+.rrow.warn{background:color-mix(in srgb,var(--absent) 9%,transparent);box-shadow:inset 4px 0 var(--absent)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-left:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;padding:6px 13px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{color:var(--surface);font-weight:500}
+.seg button[aria-pressed="true"].c-ok{background:var(--ok)}
+.seg button[aria-pressed="true"].c-absent{background:var(--absent)}
+.seg button[aria-pressed="true"].c-leave{background:var(--leave)}
+.seg button[aria-pressed="true"].c-late{background:var(--late)}
+.seg button:focus-visible{outline-offset:-3px}
+.rrow .ns{flex:0 1 200px;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+
+/* ===== 家長訊息中心（LINE／簡訊風格，皆為模擬） ===== */
+.chat{max-width:560px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.chat .top{display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:500}
+.chat .top small{font-weight:400;opacity:.85}
+.chat.line .top{background:#06c755;color:#fff}
+.chat.sms .top{background:var(--soft);color:var(--ink);border-bottom:1px solid var(--line)}
+.chat .body{display:flex;flex-direction:column;gap:8px;padding:14px 12px;max-height:62vh;overflow-y:auto}
+.chat.line .body{background:var(--chatbg)}
+.chat.sms .body{background:var(--surface)}
+.day{align-self:center;font-size:12px;padding:1px 10px;border-radius:999px;background:rgba(0,0,0,.18);color:#fff}
+.sms .day{background:none;color:var(--mute)}
+.msg{max-width:82%;align-self:flex-start;padding:8px 12px;border-radius:16px;background:var(--bub);color:var(--bubink);white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:#8de055;color:#10220a}
+.sms .msg{background:var(--soft);color:var(--ink)}
+.sms .msg.me{background:#2f6fde;color:#fff}
+.meta{font-size:11px;color:var(--chatmeta);margin-top:-4px}
+.meta.r{align-self:flex-end}
+.sms .meta{color:var(--mute)}
+.replybox{align-self:flex-start;max-width:92%;padding:10px 12px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.replybox p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips label{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;font-size:14px;cursor:pointer}
+.chips label:has(input:checked){border-color:var(--brand);background:var(--soft);color:var(--brand)}
+.replybox input[type=text]{width:100%;margin:4px 0 8px}
+
+/* ===== 數字與出席率顏色 ===== */
+.good{color:var(--ok)}.bad{color:var(--absent)}.zero{color:var(--mute);font-weight:400}
+.counts b{font-size:16px}
+
+/* ===== 卡片版面（儀表板、家長頁） ===== */
+.filters{padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.filters .push{margin-left:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 2px;font-size:16px}
+.card .cap{font-size:13px;color:var(--mute);margin:0 0 12px}
+.card .wrap{border-radius:8px}
+.card.alert{border:2px solid var(--absent)}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px}
+.big{text-align:right}.big span{display:block;font-size:13px;color:var(--mute)}.big b{font-size:30px;line-height:1.2}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-bottom:16px}
+.grid2 .card{margin-bottom:0}
+table.mini{min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{display:block;font-size:28px;line-height:1.25;font-variant-numeric:tabular-nums}
+.tile small{display:block;font-size:12px;color:var(--mute)}
+.tile small b,.tile.hero small b{display:inline;font-size:13px;font-weight:700}
+.tile.hero{background:var(--soft);border-color:var(--brand)}
+.tile.hero b{font-size:36px}
+
+/* ===== 儀表板：純 CSS 長條圖 ===== */
+.bars{display:grid;gap:12px}
+.brow{display:grid;grid-template-columns:minmax(84px,120px) minmax(0,1fr) 58px;align-items:center;gap:10px}
+.brow small{display:block;font-size:12px;color:var(--mute)}
+.track{height:14px;border-radius:999px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.track i.good{background:var(--ok)}.track i.bad{background:var(--absent)}
+.brow > b{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.filters .push{margin-left:0}}
+
+footer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:16px 20px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+footer button{font:inherit;font-size:13px;color:var(--brand);background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+@media (max-width:560px){main{padding:16px 12px 48px}.roles button{padding:6px 12px}.seg button{padding:6px 10px}.rrow .ns{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">點名系統<small>補習班出缺席與家長溝通・展示雛形</small></div>
+  <div class="roles" id="roles"></div>
+</header>
+<nav id="nav" aria-label="功能選單"></nav>
+<main id="main"></main>
+<footer><span>所有姓名、電話皆為虛構資料，通知為模擬，不會真的發送。</span><button id="reset">重設展示資料</button></footer>
+
+<script>
+/* =========================================================
+   點名系統（展示雛形）
+   - 資料全部存在瀏覽器 localStorage，沒有後端。
+   - 想改假資料：修改下方 seed() 裡的字串即可。
+   ========================================================= */
+const KEY = "daobantong_demo_v2";          // localStorage 的鍵名（v2：含 60 位學生與歷史紀錄）
+const WD = {日:0,一:1,二:2,三:3,四:4,五:5,六:6};
+const STATUS = ["出席","缺席","請假","遲到"];
+const COLOR = {出席:"c-ok",缺席:"c-absent",請假:"c-leave",遲到:"c-late"};
+const HISTORY_START = new Date(2026,10,1);  // 歷史紀錄從 2026/11/1 開始，產生到「重設當天的前一天」
+
+/* ---------- 小工具：日期、時間、跳脫 ---------- */
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const nowISO = () => new Date().toISOString();
+const toDate = s => new Date(s+"T00:00:00");
+// 12/10（四）；若是今天則寫「今天（12/10）」
+function md(s){const d=toDate(s);const t=`${d.getMonth()+1}/${d.getDate()}`;return s===todayStr()?`今天（${t}）`:`${t}（${"日一二三四五六"[d.getDay()]}）`}
+// ISO 時間 → 12/04 19:05
+function hm(iso){if(!iso)return "";const d=new Date(iso);return `${d.getMonth()+1}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = r => r==null ? "—" : (r*100).toFixed(1)+"%";
+// 固定種子的亂數，讓每次「重設展示資料」產生一模一樣的歷史紀錄
+function makeRandom(seed){return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* =========================================================
+   種子資料：班級、老師、學生、家長 ＋ 11 月起的歷史出缺席
+   ========================================================= */
+function seed(){
+  const classes = "C1|高中數學|T1|二,四|19:00–21:00|A教室;C2|國中理化|T2|一,三|18:30–20:30|B教室;C3|高中英文|T3|二,五|18:30–20:30|C教室;C4|高中作文|T4|六|10:00–12:00|A教室"
+    .split(";").map(s=>{const [id,name,teacher,days,time,room]=s.split("|");return {id,name,teacher,days:days.split(","),time,room}});
+  const teachers = "T1|陳志明|數學;T2|林雅婷|理化;T3|黃怡君|英文;T4|吳建宏|作文".split(";").map(s=>{const [id,name,subject]=s.split("|");return {id,name,subject}});
+  // 學生：姓名|年級|報名班級（前 20 位為 M1 原有，後 40 位為 M2 擴充）
+  const rows = ("陳彥廷|高二|C1,C3;林于晴|高二|C1,C4;黃柏翰|高一|C1,C3;張雅筑|高三|C1,C3,C4;李承恩|高一|C1;王品妍|高二|C3,C4;吳冠宇|高三|C1,C3;劉家榕|高一|C3,C4;蔡宜庭|國二|C2;鄭博文|國二|C2;謝欣妤|國三|C2;許哲維|國三|C2;楊子萱|國二|C2;賴冠霖|國三|C2;洪語彤|高二|C1,C4;邱柏諺|高一|C1;曾湘淇|高三|C3,C4;郭俊廷|高二|C3;江佩珊|高一|C4;周冠廷|高三|C1,C4;"
+    +"蘇宥辰|高一|C1;林品睿|高二|C1;陳思妤|高三|C1;王柏宇|高一|C1;黃子晴|高二|C1;張晉瑋|高三|C1;李芷瑄|高一|C1;葉承翰|高二|C1;何若妍|高三|C1;"
+    +"簡宇翔|國一|C2;羅芊妤|國二|C2;方睿恩|國三|C2;潘詠晴|國一|C2;杜冠宏|國二|C2;傅子芸|國三|C2;沈柏均|國一|C2;康以樂|國二|C2;范芯瑜|國三|C2;石承佑|國一|C2;游若涵|國二|C2;程昱安|國三|C2;"
+    +"呂亭妤|高一|C3;宋品澔|高二|C3;鄧心妍|高三|C3;柯哲宇|高一|C3;余書瑋|高二|C3;唐語晨|高三|C3;馮宥廷|高一|C3;葛筱涵|高二|C3;盧冠穎|高三|C3;施宇彤|高一|C3;"
+    +"魏庭萱|高一|C4;汪子傑|高二|C4;白芷晴|高三|C4;侯庭宇|高一|C4;莊雅涵|高二|C4;孫睿哲|高三|C4;田沛恩|高一|C4;姚昕妤|高二|C4;金韋廷|高三|C4").split(";");
+  const students=[], guardians=[];
+  rows.forEach((r,i)=>{
+    const [name,grade,cl]=r.split("|"), n=pad(i+1);
+    students.push({id:"S"+n,name,grade,classes:cl.split(","),guardian:"G"+n,enrolled:"2026-0"+(1+i%6)+"-01"});
+    guardians.push({id:"G"+n,name:name[0]+(i%2?"爸爸":"媽媽"),relation:i%2?"父親":"母親",phone:"0912-000-0"+n,pref:["LINE","LINE","簡訊"][i%3]});
+  });
+  const db = {classes,teachers,students,guardians,attendance:[],leaves:[],notices:[],seq:1};
+  seedHistory(db);
+  return db;
+}
+
+/* 產生歷史出缺席：刻意安排連續缺席與常遲到的學生，讓提醒名單有內容 */
+function seedHistory(db){
+  const rnd = makeRandom(20261101);
+  const STREAK = {"S05|C1":3,"S12|C2":2,"S45|C3":2};   // 連續缺席：李承恩 3 次、許哲維 2 次、柯哲宇 2 次
+  const LATE = {S07:0.4,S33:0.35};                      // 常遲到：吳冠宇、潘詠晴
+  const REASONS = ["生病","家庭事務","學校活動"];
+  const end = new Date(); end.setHours(0,0,0,0); end.setDate(end.getDate()-1);
+  db.classes.forEach(c=>{
+    // 找出這個班在期間內的所有上課日
+    const dates=[], wd=c.days.map(d=>WD[d]);
+    for(let d=new Date(HISTORY_START); d<=end; d.setDate(d.getDate()+1)) if(wd.includes(d.getDay())) dates.push(ymd(d));
+    const startTime = c.time.slice(0,5);
+    db.students.filter(s=>s.classes.includes(c.id)).forEach(s=>{
+      const late = LATE[s.id]||0.04, streak = STREAK[s.id+"|"+c.id]||0;
+      let prev="";
+      const sts = dates.map(()=>{
+        const r=rnd(); let st = r<late?"遲到": r<late+0.035?"缺席": r<late+0.065?"請假":"出席";
+        if(st==="缺席" && prev==="缺席") st="出席";     // 一般學生不會連續缺席
+        prev=st; return st;
+      });
+      if(streak && sts.length>streak){ for(let k=1;k<=streak;k++) sts[sts.length-k]="缺席"; sts[sts.length-streak-1]="出席"; }
+      dates.forEach((date,i)=>{
+        const st=sts[i], at=new Date(date+"T"+startTime+":00"); at.setMinutes(at.getMinutes()+15);
+        db.attendance.push({id:"R"+(db.seq++),class_id:c.id,student_id:s.id,date,status:st,marked_by:c.teacher,marked_at:at.toISOString(),modified_at:null,note:""});
+        if(st==="出席") return;
+        // 每筆非出席都有一則通知，並模擬家長的已讀／回覆
+        const later = m => new Date(at.getTime()+m*60000).toISOString();
+        const type = st==="遲到"?"遲到":"缺席";
+        const n = {id:"N"+(db.seq++),guardian_id:s.guardian,student_id:s.id,class_id:c.id,date,type,content:noticeText(type,s,c,date),sent_at:at.toISOString(),read_at:null,reply:null,replied_at:null};
+        const inStreak = streak && i>=dates.length-streak;
+        if(st==="請假"){              // 歷史請假：家長收到缺席通知後回覆請假原因
+          const reason = REASONS[Math.floor(rnd()*3)];
+          Object.assign(n,{read_at:later(40),reply:"請假："+reason,replied_at:later(55)});
+          db.attendance[db.attendance.length-1].note="家長回覆："+reason;
+          db.leaves.push({id:"L"+(db.seq++),student_id:s.id,class_id:c.id,date,reason,submitted_by:s.guardian,submitted_at:n.replied_at,status:"已登記"});
+        } else if(inStreak){          // 連續缺席：最後一次未讀、前面的已讀未回
+          if(i<dates.length-1) n.read_at=later(90);
+        } else {
+          n.read_at=later(30);
+          if(st==="缺席"||rnd()<0.5){n.reply="已知悉";n.replied_at=later(45)}
+        }
+        db.notices.push(n);
+      });
+    });
+  });
+}
+
+/* 通知內容（模擬 LINE／簡訊文字） */
+function noticeText(type,s,c,date){
+  const who = s.name+"同學", when = md(date);
+  if(type==="缺席") return `【點名系統】${who}${when}${c.name}課未到班，請回覆是否請假。`;
+  if(type==="遲到") return `【點名系統】${who}${when}${c.name}課遲到，已到班上課，請家長留意。`;
+  return `【點名系統】${who}${when}${c.name}課已由老師登記請假，如資訊有誤請聯絡櫃檯。`;
+}
+
+/* =========================================================
+   「月」＝ 4 週：從 2026/11/2（週一）起，每 28 天為一期
+   以該期中間那天的月份命名，例：12 月（11/30–12/27）
+   ========================================================= */
+const PERIOD_START = "2026-11-02";
+const addDays = (s,n) => {const d=toDate(s);d.setDate(d.getDate()+n);return ymd(d)};
+function periodOf(date){const i=Math.floor(Math.round((toDate(date)-toDate(PERIOD_START))/864e5)/28);return addDays(PERIOD_START,i*28)}
+const periodEnd = p => addDays(p,27);
+const inPeriod = (date,p) => p==="all" || (date>=p && date<=periodEnd(p));
+const md0 = s => {const d=toDate(s);return `${d.getMonth()+1}/${d.getDate()}`};
+function periodLabel(p){if(p==="all")return "全部月份";const m=toDate(addDays(p,14));return `${m.getMonth()+1} 月（${md0(p)}–${md0(periodEnd(p))}）`}
+
+/* ---------- 讀寫 localStorage（失敗時回到種子資料） ---------- */
+function load(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t)}catch(e){}return seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+let db = load();
+
+/* 畫面狀態（不存檔） */
+const S = {role:"desk", tab:0, cls:"all", q:"", pickStudent:null, teacher:"T1", guardian:"G01",
+  att:{cls:null,date:todayStr()},   // 點名畫面目前的班級與日期
+  draft:null,                       // 點名草稿：尚未送出的標記 {key, marks:{學號:狀態}}
+  month:null, dcls:"all", showAll:false,  // 儀表板篩選
+  pcls:null,                        // 家長端目前選的課程
+  flash:null};                      // 畫面上方的成功／錯誤訊息
+
+const NAV = {
+  desk:["班級總覽","學生名單","出缺席儀表板"],
+  teacher:["本週課表與名單","點名","出缺席統計"],
+  parent:["孩子與課程","訊息中心"]
+};
+const ROLES = {desk:"櫃檯",teacher:"老師",parent:"家長"};
+const $ = id => document.getElementById(id);
+const cls = id => db.classes.find(c=>c.id===id);
+const cname = id => cls(id).name;
+const tname = id => db.teachers.find(t=>t.id===id).name;
+const gOf = id => db.guardians.find(g=>g.id===id);
+const stu = id => db.students.find(s=>s.id===id);
+const tags = ids => ids.map(c=>`<span class="tag">${cname(c)}</span>`).join("");
+const roster = cid => db.students.filter(s=>s.classes.includes(cid));
+const opts = (list,val) => list.map(([v,t])=>`<option value="${v}" ${v===val?"selected":""}>${t}</option>`).join("");
+const findRec = (cid,sid,date) => db.attendance.find(r=>r.class_id===cid&&r.student_id===sid&&r.date===date);
+const findNotice = (cid,sid,date) => db.notices.filter(n=>n.class_id===cid&&n.student_id===sid&&n.date===date).pop();
+const unread = gid => db.notices.filter(n=>n.guardian_id===gid&&!n.read_at).length;
+const pillOf = st => `<span class="pill ${COLOR[st]}">${st}</span>`;
+
+/* 通知狀態：已發送 → 已讀 → 已回覆 */
+function noticeState(n){
+  if(!n) return `<span class="c-mute">—</span>`;
+  if(n.replied_at) return `<span class="pill c-ok">已回覆</span> ${esc(n.reply)}`;
+  if(n.read_at) return `<span class="pill c-late">已讀</span> 未回覆`;
+  return `<span class="pill c-absent">已發送</span> 家長未讀`;
+}
+
+/* 連續缺席：從最近一堂往回數，連續「缺席」幾次（請假、遲到、出席都會中斷） */
+function streakOf(sid,cid){
+  const rs = db.attendance.filter(r=>r.student_id===sid&&r.class_id===cid).sort((a,b)=>b.date.localeCompare(a.date));
+  let n=0; for(const r of rs){ if(r.status!=="缺席") break; n++; }
+  return {n, last: n? rs[0].date : null};
+}
+
+/* 出缺席統計：出席率 = (出席＋遲到) ÷ 應到堂數（應到含請假） */
+function tally(recs){
+  const t={出席:0,缺席:0,請假:0,遲到:0,total:recs.length};
+  recs.forEach(r=>t[r.status]++);
+  t.rate = t.total ? (t.出席+t.遲到)/t.total : null;
+  return t;
+}
+
+/* 數字顏色：出席、請假 → 綠色；遲到、缺席 → 紅色（0 次顯示灰色） */
+const NUMC = {出席:"good",請假:"good",遲到:"bad",缺席:"bad"};
+const num = (st,n) => `<b class="${n?NUMC[st]:"zero"}">${n}</b>`;
+const countsLine = t => `出席 ${num("出席",t.出席)}・請假 ${num("請假",t.請假)}・遲到 ${num("遲到",t.遲到)}・缺席 ${num("缺席",t.缺席)}`;
+/* 出席率顏色：50% 以上綠色，未滿 50% 紅色 */
+const rateCls = r => r==null ? "zero" : r>=0.5 ? "good" : "bad";
+const rateHTML = r => `<b class="${rateCls(r)}">${pct(r)}</b>`;
+/* 週：以週一為一週的開始 */
+function weekStart(s){const d=toDate(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)}
+function weekLabel(w){const a=toDate(w),b=toDate(w);b.setDate(b.getDate()+6);return `${a.getMonth()+1}/${a.getDate()}–${b.getMonth()+1}/${b.getDate()}`}
+
+function chrome(){
+  // 人員：下拉選單切換櫃檯／老師／家長
+  $("roles").innerHTML = `<label for="frole">人員</label><select id="frole">${opts(Object.entries(ROLES),S.role)}</select>`;
+  $("nav").innerHTML = NAV[S.role].map((n,i)=>{
+    const u = (S.role==="parent"&&i===1) ? unread(S.guardian) : 0;   // 家長「訊息中心」顯示未讀數
+    return `<button data-tab="${i}" ${i===S.tab?'aria-current="true"':""}>${n}${u?`<span class="badge" aria-label="${u} 則未讀">${u}</span>`:""}</button>`;
+  }).join("");
+}
+function flashHTML(){
+  if(!S.flash) return "";
+  const f=S.flash; S.flash=null;
+  return `<div class="flash ${f.err?"err":""}" role="${f.err?"alert":"status"}">${f.text}</div>`;
+}
+
+/* =========================================================
+   櫃檯：班級總覽、學生名單（M1）
+   ========================================================= */
+function deskClasses(){
+  return `<div class="cardhead"><h2>班級總覽</h2>${S.form==="class"?"":`<button class="btn primary" data-act="form-class">＋ 新增班級</button>`}</div>
+  ${S.form==="class"?classForm():""}
+  <div class="kpis" style="margin-top:12px"><div><b>${db.classes.length}</b><span>開課班級</span></div><div><b>${db.teachers.length}</b><span>授課老師</span></div><div><b>${db.students.length}</b><span>在班學生</span></div></div>
+  <div class="wrap"><table><thead><tr><th>班級</th><th>老師</th><th>上課時間</th><th>教室</th><th class="num">人數</th></tr></thead><tbody>
+  ${db.classes.map(c=>`<tr><td><b>${c.name}</b></td><td>${tname(c.teacher)}</td><td><span class="dim">每週</span><span class="hi">${c.days.join("、")} ${c.time}</span></td><td class="hi">${c.room}</td><td class="num hi">${roster(c.id).length}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function deskStudents(){
+  const list = db.students.filter(s=>(S.cls==="all"||s.classes.includes(S.cls)) && (!S.q||s.name.includes(S.q)));
+  const sel = S.pickStudent && stu(S.pickStudent);
+  const g = sel && gOf(sel.guardian);
+  const cur = periodOf(todayStr());
+  const t = sel && tally(db.attendance.filter(r=>r.student_id===sel.id&&inPeriod(r.date,cur)));
+  return `<div class="cardhead"><h2>學生與家長名單</h2>${S.form==="student"?"":`<button class="btn primary" data-act="form-student">＋ 新增學生</button>`}</div>
+  <p class="sub">點選學生可查看家長聯絡資料，通知會依這裡的偏好管道發送。</p>
+  ${S.form==="student"?studentForm():""}
+  <div class="bar"><select id="fcls" aria-label="依班級篩選">${opts([["all","全部班級"],...db.classes.map(c=>[c.id,c.name])],S.cls)}</select>
+  <input id="fq" type="search" placeholder="搜尋學生姓名" value="${esc(S.q)}"></div>
+  ${sel?`<div class="detail" style="margin:0 0 14px"><p><b>${sel.name}</b>（${sel.id}・${sel.grade}）入班日 ${sel.enrolled}</p><p>家長：${g.name}（${g.relation}）　電話：${g.phone}　通知管道：${g.pref}</p>
+    <p>${periodLabel(cur)}出缺席：${countsLine(t)}　出席率 ${rateHTML(t.rate)}</p></div>`:""}
+  <div class="wrap"><table><thead><tr><th>學號</th><th>姓名</th><th>年級</th><th>報名班級</th></tr></thead><tbody>
+  ${list.map(s=>`<tr class="pick" data-sid="${s.id}"><td>${s.id}</td><td><b>${s.name}</b></td><td>${s.grade}</td><td>${tags(s.classes)}</td></tr>`).join("")||`<tr><td colspan="4">找不到符合的學生，請換個姓名或班級。</td></tr>`}
+  </tbody></table></div>`;
+}
+
+/* =========================================================
+   新增資料（櫃檯）：新增學生（連同家長）、新增班級
+   資料只存在這台瀏覽器；按「重設展示資料」會清除
+   ========================================================= */
+const GRADES = ["國一","國二","國三","高一","高二","高三"];
+const clean = v => String(v||"").replace(/[<>&"']/g,"").trim();      // 去掉會破壞畫面的符號
+// 下一個編號，位數跟現有的一樣（S61、G61、C5）
+const nextId = (list,prefix) => prefix+String(Math.max(0,...list.map(x=>+x.id.slice(1)))+1).padStart(list[0].id.length-1,"0");
+
+function studentForm(){
+  return `<div class="card"><h3>新增學生</h3><p class="cap">學生與家長一起建立，建立後會立刻出現在點名、家長端與儀表板。</p>
+  <form id="fstudent" class="form" novalidate>
+    <h4>學生</h4>
+    <label>學生姓名<input name="name" maxlength="10" required placeholder="例如：林小明"></label>
+    <label>年級<select name="grade">${opts(GRADES.map(g=>[g,g]),"高一")}</select></label>
+    <fieldset><legend>報名班級（至少選一班）</legend>${db.classes.map(c=>`<label><input type="checkbox" name="cls" value="${c.id}">${c.name}</label>`).join("")}</fieldset>
+    <h4>家長</h4>
+    <label>家長姓名<input name="gname" maxlength="10" required placeholder="例如：林媽媽"></label>
+    <label>關係<select name="rel">${opts([["母親","母親"],["父親","父親"],["其他","其他"]],"母親")}</select></label>
+    <label>電話<input name="phone" type="tel" maxlength="12" required placeholder="0912-345-678"></label>
+    <label>通知管道<select name="pref">${opts([["LINE","LINE"],["簡訊","簡訊"]],"LINE")}</select></label>
+    <div class="actions"><button class="btn primary" type="submit">新增學生</button><button class="btn" type="button" data-act="form-cancel">取消</button></div>
+  </form></div>`;
+}
+function addStudent(f){
+  const v = n => clean(f.elements[n].value), cls = [...f.querySelectorAll('input[name=cls]:checked')].map(x=>x.value);
+  const miss = [!v("name")&&"學生姓名",!cls.length&&"報名班級",!v("gname")&&"家長姓名",!/^09\d{2}-?\d{3}-?\d{3}$/.test(v("phone"))&&"電話（格式 09xx-xxx-xxx）"].filter(Boolean);
+  if(miss.length){S.flash={err:true,text:`還不能新增：請填寫 ${miss.join("、")}。`};return}
+  const sid = nextId(db.students,"S"), gid = nextId(db.guardians,"G");
+  db.guardians.push({id:gid,name:v("gname"),relation:v("rel"),phone:v("phone"),pref:v("pref")});
+  db.students.push({id:sid,name:v("name"),grade:v("grade"),classes:cls,guardian:gid,enrolled:todayStr()});
+  save(); S.form=null; S.pickStudent=sid; S.cls="all"; S.q="";
+  S.flash={text:`已新增學生 ${v("name")}（${sid}），家長 ${v("gname")}。`};
+}
+
+function classForm(){
+  return `<div class="card" style="margin-top:12px"><h3>新增班級</h3><p class="cap">建立後，該老師的課表、點名與儀表板都會出現這個班；學生可在「新增學生」時報名。</p>
+  <form id="fclass" class="form" novalidate>
+    <label>班級名稱<input name="name" maxlength="12" required placeholder="例如：國中數學"></label>
+    <label>授課老師<select name="teacher">${opts(db.teachers.map(t=>[t.id,t.name+"（"+t.subject+"）"]),"T1")}</select></label>
+    <label>教室<input name="room" maxlength="8" required placeholder="例如：D教室"></label>
+    <fieldset><legend>上課日（至少選一天）</legend>${["一","二","三","四","五","六","日"].map(d=>`<label><input type="checkbox" name="day" value="${d}">週${d}</label>`).join("")}</fieldset>
+    <label>開始時間<input name="start" type="time" value="18:30" required></label>
+    <label>結束時間<input name="end" type="time" value="20:30" required></label>
+    <div class="actions"><button class="btn primary" type="submit">新增班級</button><button class="btn" type="button" data-act="form-cancel">取消</button></div>
+  </form></div>`;
+}
+function addClass(f){
+  const v = n => clean(f.elements[n].value), days = [...f.querySelectorAll('input[name=day]:checked')].map(x=>x.value);
+  const miss = [!v("name")&&"班級名稱",!v("room")&&"教室",!days.length&&"上課日",!(v("start")&&v("end")&&v("start")<v("end"))&&"上課時間（結束要晚於開始）"].filter(Boolean);
+  if(miss.length){S.flash={err:true,text:`還不能新增：請填寫 ${miss.join("、")}。`};return}
+  if(db.classes.some(c=>c.name===v("name"))){S.flash={err:true,text:`已經有「${v("name")}」這個班，請換一個名稱。`};return}
+  const id = nextId(db.classes,"C");
+  db.classes.push({id,name:v("name"),teacher:v("teacher"),days,time:`${v("start")}–${v("end")}`,room:v("room")});
+  save(); S.form=null;
+  S.flash={text:`已新增班級 ${v("name")}（${tname(v("teacher"))}老師，每週${days.join("、")} ${v("start")}–${v("end")}）。可到「學生名單 → 新增學生」替這班加學生。`};
+}
+
+/* =========================================================
+   老師：課表、點名（M2）
+   ========================================================= */
+const teacherSelect = () => `<select id="fteacher" aria-label="選擇老師">${opts(db.teachers.map(t=>[t.id,t.name+"老師（"+t.subject+"）"]),S.teacher)}</select>`;
+
+function teacherView(){
+  const cs = db.classes.filter(c=>c.teacher===S.teacher);
+  return `<h2>本週課表與名單</h2><p class="sub">選擇老師身分，查看自己負責的班級與學生。</p>
+  <div class="bar">${teacherSelect()}</div>
+  ${cs.map(c=>`<div class="detail"><p style="font-size:16px"><b>${c.name}</b>　<span class="dim">每週</span><span class="hi">${c.days.join("、")} ${c.time}</span><span class="dim">・</span><span class="hi">${c.room}</span><span class="dim">・</span><span class="hi">${roster(c.id).length}</span><span class="dim"> 人</span></p><p style="margin-top:8px">${roster(c.id).map(s=>`<span class="tag lg">${s.name}</span>`).join("")}</p></div>`).join("")}`;
+}
+
+function teacherRollcall(){
+  const cs = db.classes.filter(c=>c.teacher===S.teacher);
+  // 預設班級：今天有課的班，沒有就選第一班
+  if(!cs.some(c=>c.id===S.att.cls)){
+    const wd=toDate(S.att.date).getDay();
+    S.att.cls = (cs.find(c=>c.days.some(d=>WD[d]===wd))||cs[0]).id;
+  }
+  const c = cls(S.att.cls), date = S.att.date, list = roster(c.id), key = c.id+"|"+date;
+  // 第一次打開這個班級＋日期：從既有紀錄載入，沒有紀錄的人預設「出席」
+  if(!S.draft || S.draft.key!==key){
+    S.draft = {key, marks:Object.fromEntries(list.map(s=>[s.id,(findRec(c.id,s.id,date)||{}).status||"出席"]))};
+  }
+  const marks = S.draft.marks;
+  const saved = list.map(s=>findRec(c.id,s.id,date)).filter(Boolean);
+  const dirty = saved.length && list.some(s=>{const r=findRec(c.id,s.id,date);return !r||r.status!==marks[s.id]});
+  const t = tally(list.map(s=>({status:marks[s.id]})));
+  const isClassDay = c.days.some(d=>WD[d]===toDate(date).getDay());
+
+  let info;
+  if(!saved.length) info = `這堂課尚未點名。預設全部為「出席」，只要點選例外的學生，再按「送出點名」。`;
+  else {
+    const first = saved.map(r=>r.marked_at).sort()[0], mods = saved.map(r=>r.modified_at).filter(Boolean).sort();
+    info = `已於 ${hm(first)} 由${tname(c.teacher)}老師送出點名${mods.length?`，最後修改 ${hm(mods.pop())}`:""}。可直接修改後再按「送出點名」補登。`;
+  }
+
+  return `<h2 style="margin-bottom:12px">點名</h2>
+  ${flashHTML()}
+  <div class="bar">${teacherSelect()}
+    <select id="fattcls" aria-label="選擇班級">${opts(cs.map(x=>[x.id,x.name]),c.id)}</select>
+    <input id="fattdate" type="date" value="${date}" aria-label="點名日期"></div>
+  ${isClassDay?"":`<div class="hint">${md(date)}不是${c.name}的上課日（每週${c.days.join("、")}），仍可點名作為展示或補登。</div>`}
+  <p class="note">${info}${dirty?`　<b class="c-absent">有尚未送出的修改。</b>`:""}</p>
+  <p class="counts">本堂 ${list.length} 人：${countsLine(t)}</p>
+  <div class="roll">${list.map(s=>{
+    const r = findRec(c.id,s.id,date), st = streakOf(s.id,c.id);
+    return `<div class="rrow ${st.n>=2?"warn":""}">
+      <div class="who"><b>${s.name}</b> <span class="note" style="display:inline">${s.grade}</span>
+        ${st.n>=2?`<span class="redbadge">連續缺席 ${st.n} 次</span>`:""}
+        ${r&&r.modified_at?`<span class="note">已修改 ${hm(r.modified_at)}${r.note?"・"+esc(r.note):""}</span>`:""}</div>
+      <div class="seg" role="group" aria-label="${s.name}的出缺席">${STATUS.map(x=>`<button class="${COLOR[x]}" data-mark="${s.id}" data-st="${x}" aria-pressed="${marks[s.id]===x}">${x}</button>`).join("")}</div>
+      <div class="ns">${r&&r.status!=="出席"?noticeState(findNotice(c.id,s.id,date)):`<span class="c-mute">${r?"不需通知":"尚未送出"}</span>`}</div>
+    </div>`}).join("")}</div>
+  <div class="actions"><button class="btn primary" data-act="submit-roll">送出點名</button><button class="btn" data-act="all-present">全部設為出席</button>
+    <span class="note">右欄為家長通知狀態：已發送 → 已讀 → 已回覆</span></div>`;
+}
+
+/* 送出點名：寫入整班紀錄、標記修改、對缺席／遲到／請假的學生發通知 */
+function submitRollcall(){
+  const c = cls(S.att.cls), date = S.att.date, now = nowISO(), marks = S.draft.marks;
+  let created=0, changed=0; const notified=[];
+  roster(c.id).forEach(s=>{
+    const st = marks[s.id]; let r = findRec(c.id,s.id,date), isNew=false;
+    if(!r){ r={id:"R"+(db.seq++),class_id:c.id,student_id:s.id,date,status:st,marked_by:c.teacher,marked_at:now,modified_at:null,note:""}; db.attendance.push(r); created++; isNew=true; }
+    else if(r.status!==st){ r.status=st; r.marked_by=c.teacher; r.modified_at=now; r.note="老師修改"; changed++; }
+    else return;                                   // 沒變動就不重發通知
+    if(st==="出席") return;
+    const type = st==="請假"?"請假確認":st;
+    if(db.notices.some(n=>n.class_id===c.id&&n.student_id===s.id&&n.date===date&&n.type===type)) return;
+    db.notices.push({id:"N"+(db.seq++),guardian_id:s.guardian,student_id:s.id,class_id:c.id,date,type,content:noticeText(type,s,c,date),sent_at:now,read_at:null,reply:null,replied_at:null});
+    notified.push(s);
+  });
+  save();
+  if(notified.length) S.guardian = notified[0].guardian;   // 方便 demo：家長端自動切到第一位被通知的家長
+  const what = created ? `已送出點名（${c.name}・${md(date)}）` : changed ? `已送出點名，更新 ${changed} 筆紀錄` : `已送出點名，紀錄沒有變動`;
+  const who = notified.length ? `已通知 ${notified.map(s=>`${gOf(s.guardian).name}（${s.name}・${gOf(s.guardian).pref}）`).join("、")}。切到「家長」可查看通知。` : "沒有需要通知的家長。";
+  S.flash = {text:`<b>${what}。</b>${who}`};
+}
+
+/* =========================================================
+   家長：孩子與課程、訊息中心（M3）
+   ========================================================= */
+/* 家長選擇：先選課程（依課程名稱排序），再選該課程的家長，清單較短 */
+const courseList = () => [...db.classes].sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
+function guardianSelect(){
+  const kid = db.students.find(s=>s.guardian===S.guardian);
+  if(!S.pcls || !kid.classes.includes(S.pcls)) S.pcls = kid.classes[0];      // 目前家長的孩子不在這門課 → 換到孩子的課
+  const inCourse = roster(S.pcls).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
+  return `<select id="fpcls" aria-label="選擇課程">${opts(courseList().map(c=>[c.id,c.name+"（"+roster(c.id).length+" 位家長）"]),S.pcls)}</select>
+  <select id="fguardian" aria-label="選擇家長">${opts(inCourse.map(s=>{const g=gOf(s.guardian),u=unread(g.id);return [g.id,s.name+"的"+g.relation+"（"+g.name+"）"+(u?`・${u} 則未讀`:"")]}),S.guardian)}</select>`;
+}
+
+/* 每週統計（週一到週日為一週），新的在前 */
+function weeklyRows(recs){
+  const map = {};
+  recs.forEach(r=>{const w=weekStart(r.date);(map[w]=map[w]||[]).push(r)});
+  return Object.keys(map).sort().reverse().map(w=>({w,t:tally(map[w])}));
+}
+
+function parentView(){
+  const g = gOf(S.guardian), kids = db.students.filter(s=>s.guardian===g.id);
+  return `<h2>孩子與課程</h2><p class="sub">先選課程，再選家長身分，查看孩子的課程與每週出缺席。</p>
+  <div class="bar filters">${guardianSelect()}</div>
+  ${kids.map(k=>{
+    const recs = db.attendance.filter(r=>r.student_id===k.id).sort((a,b)=>b.date.localeCompare(a.date));
+    const weeks = weeklyRows(recs), cur = weeks[0];
+    return `<div class="card">
+      <div class="cardhead"><div><h3>${k.name} <span class="note">${k.grade}・通知管道：${g.pref}</span></h3>
+        ${k.classes.map(id=>{const c=cls(id);return `<p class="cap" style="margin:0">${c.name}：每週${c.days.join("、")} ${c.time}・${tname(c.teacher)}老師</p>`}).join("")}</div>
+        ${cur?`<div class="big"><span>${weekLabel(cur.w)} 出席率</span>${rateHTML(cur.t.rate)}</div>`:""}</div>
+      ${cur?`<p class="counts">本週：${countsLine(cur.t)}</p>`:""}
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>每週出席率</h3><p class="cap">出席率 =（出席＋遲到）÷ 應到堂數。50% 以上綠色，未滿 50% 紅色。</p>
+      ${weeks.length?`<div class="wrap"><table class="mini"><thead><tr><th>週次</th><th class="num">出席</th><th class="num">請假</th><th class="num">遲到</th><th class="num">缺席</th><th class="num">出席率</th></tr></thead><tbody>
+        ${weeks.slice(0,6).map(x=>`<tr><td>${weekLabel(x.w)}</td><td class="num">${num("出席",x.t.出席)}</td><td class="num">${num("請假",x.t.請假)}</td><td class="num">${num("遲到",x.t.遲到)}</td><td class="num">${num("缺席",x.t.缺席)}</td><td class="num">${rateHTML(x.t.rate)}</td></tr>`).join("")}
+      </tbody></table></div>`:`<div class="empty">目前還沒有出缺席紀錄。</div>`}</div>
+      <div class="card"><h3>最近出缺席紀錄</h3><p class="cap">老師送出點名後會出現在這裡。</p>
+      ${recs.length?`<div class="wrap"><table class="mini"><thead><tr><th>日期</th><th>課程</th><th>狀態</th><th>備註</th></tr></thead><tbody>
+        ${recs.slice(0,6).map(r=>`<tr><td>${md(r.date)}</td><td>${cname(r.class_id)}</td><td>${pillOf(r.status)}</td><td>${esc(r.note)}</td></tr>`).join("")}
+      </tbody></table></div>`:`<div class="empty">目前還沒有出缺席紀錄。</div>`}</div>
+    </div>`}).join("")}`;
+}
+
+function parentInbox(){
+  const g = gOf(S.guardian), list = db.notices.filter(n=>n.guardian_id===g.id).sort((a,b)=>a.sent_at.localeCompare(b.sent_at));
+  // 家長打開訊息中心 = 已讀（老師與櫃檯端會看到「已讀」）
+  const now = nowISO(); let dirty=false;
+  list.forEach(n=>{ if(!n.read_at){ n.read_at=now; dirty=true; } });
+  if(dirty) save();
+  const sms = g.pref==="簡訊";
+  let lastDay="";
+  const body = list.map(n=>{
+    const day = n.sent_at.slice(0,10), s = stu(n.student_id);
+    let h = "";
+    if(day!==lastDay){ lastDay=day; h+=`<div class="day">${md(ymd(new Date(n.sent_at)))}</div>`; }
+    h += `<div class="msg">${esc(n.content)}</div><div class="meta">${hm(n.sent_at)}</div>`;
+    if(n.replied_at){
+      h += `<div class="msg me">${esc(n.reply)}</div><div class="meta r">${hm(n.replied_at)}　已讀</div>`;
+      if(n.reply.startsWith("請假")) h += `<div class="msg">已收到請假，系統已將${s.name}${md(n.date)}的紀錄更新為「請假」。</div>`;
+    } else if(n.type==="缺席"){       // 缺席通知：可回覆已知悉或請假原因
+      h += `<div class="replybox"><p>請回覆 ${s.name} ${md(n.date)}的缺席：</p>
+        <div class="chips" role="radiogroup" aria-label="請假原因">${["生病","家庭事務","學校活動"].map(x=>`<label><input type="radio" name="rs-${n.id}" value="${x}">${x}</label>`).join("")}</div>
+        <input type="text" id="rt-${n.id}" maxlength="60" placeholder="補充說明（選填），例如：發燒在家休息" aria-label="補充說明">
+        <div class="actions" style="margin-top:0"><button class="btn primary small" data-reply="${n.id}" data-kind="leave">送出請假原因</button><button class="btn small" data-reply="${n.id}" data-kind="ack">已知悉</button></div></div>`;
+    } else {                           // 遲到、請假確認：只需回覆已知悉
+      h += `<div class="replybox"><button class="btn small" data-reply="${n.id}" data-kind="ack">已知悉</button></div>`;
+    }
+    return h;
+  }).join("");
+  return `<h2>訊息中心</h2><p class="sub">模擬家長手機收到的${sms?"簡訊":" LINE 官方帳號"}通知（不會真的發送）。依家長偏好管道顯示樣式。</p>
+  ${flashHTML()}
+  <div class="bar filters">${guardianSelect()}</div>
+  ${list.length?`<div class="chat ${sms?"sms":"line"}">
+    <div class="top">${sms?`簡訊・點名系統 <small>02-0000-0000</small>`:`點名系統 <small>LINE 官方帳號</small>`}</div>
+    <div class="body" id="chat">${body}</div></div>`
+  :`<div class="empty">${g.name}目前沒有通知。老師點名時若孩子缺席、遲到或請假，通知會出現在這裡。</div>`}`;
+}
+
+/* 家長回覆：已知悉，或請假原因（缺席 → 請假，並寫入請假單） */
+function replyNotice(nid,kind){
+  const n = db.notices.find(x=>x.id===nid), now = nowISO();
+  if(kind==="ack"){ n.reply="已知悉"; }
+  else {
+    const picked = document.querySelector(`input[name="rs-${nid}"]:checked`);
+    const text = ($("rt-"+nid)?.value||"").trim();
+    if(!picked && !text){ S.flash={err:true,text:"請先選擇請假原因或填寫補充說明，再按「送出請假原因」。"}; return; }
+    const reason = picked ? picked.value+(text?`（${text}）`:"") : text;   // 例：生病（發燒）
+    n.reply = "請假："+reason;
+    const r = findRec(n.class_id,n.student_id,n.date);
+    if(r && r.status==="缺席"){ r.status="請假"; r.modified_at=now; r.note="家長回覆："+reason; }
+    db.leaves.push({id:"L"+(db.seq++),student_id:n.student_id,class_id:n.class_id,date:n.date,reason,submitted_by:n.guardian_id,submitted_at:now,status:"已登記"});
+    S.draft = null;                    // 讓老師端重新載入最新紀錄
+  }
+  n.replied_at = now; if(!n.read_at) n.read_at = now;
+  save();
+  S.flash = {text: kind==="ack" ? "已回覆「已知悉」。老師與櫃檯端會看到已回覆。" : "已送出請假原因。紀錄已更新為「請假」，老師與櫃檯端會同步看到。"};
+}
+
+/* =========================================================
+   出缺席儀表板（M4）＋ 標紅、CSV 匯出（M5）
+   teacherOnly = true 時只看該老師自己的班
+   版面：篩選列 → 數字卡 → 班級／每週長條圖 → 連續缺席 → 個人出席率 → 通知追蹤
+   ========================================================= */
+// 長條圖的一列：名稱、長條、百分比（50% 以上綠色，未滿紅色）
+const barRow = (name,r,sub="") => `<div class="brow"><span>${name}${sub?`<small>${sub}</small>`:""}</span><div class="track" role="img" aria-label="${name} 出席率 ${pct(r)}"><i class="${rateCls(r)}" style="width:${(r||0)*100}%"></i></div>${rateHTML(r)}</div>`;
+
+function dashboard(teacherOnly){
+  const allowed = teacherOnly ? db.classes.filter(c=>c.teacher===S.teacher) : db.classes;
+  if(S.dcls!=="all" && !allowed.some(c=>c.id===S.dcls)) S.dcls="all";
+  const months = [...new Set(db.attendance.map(r=>periodOf(r.date)))].sort();   // 有資料的「月」（每月 = 4 週）
+  if(!S.month) S.month = months.includes(periodOf(todayStr())) ? periodOf(todayStr()) : (months[months.length-1]||"all");
+  const ids = S.dcls==="all" ? allowed.map(c=>c.id) : [S.dcls];
+  const inScope = r => ids.includes(r.class_id) && inPeriod(r.date,S.month);
+  const recs = db.attendance.filter(inScope), T = tally(recs);
+  const scope = periodLabel(S.month)+"・"+(S.dcls==="all"?(teacherOnly?"我的全部班級":"全校"):cname(S.dcls));
+  // 每週出席率：只依班級篩選，顯示最近 6 週（不受月份限制，週才完整）
+  // 每週出席率：選定月份的 4 週（選「全部月份」時顯示最近 4 週）；還沒上課的週顯示「—」
+  const wkAll = weeklyRows(db.attendance.filter(r=>ids.includes(r.class_id)));
+  const weeks = S.month==="all" ? wkAll.slice(0,4) : [0,1,2,3].map(i=>{const d=toDate(S.month);d.setDate(d.getDate()+7*i);const w=ymd(d);return wkAll.find(x=>x.w===w)||{w,t:tally([])}}).reverse();
+  const W = weeks.find(x=>x.t.total);
+
+  // 連續缺席提醒（看目前狀態，不受月份篩選影響）
+  const alerts=[];
+  ids.forEach(cid=>roster(cid).forEach(s=>{const st=streakOf(s.id,cid); if(st.n>=2) alerts.push({s,cid,...st,notice:findNotice(cid,s.id,st.last)})}));
+  alerts.sort((a,b)=>b.n-a.n);
+  const alertKeys = new Set(alerts.map(a=>a.s.id));
+
+  // 個人出席率（低到高）
+  const people = [...new Set(recs.map(r=>r.student_id))].map(sid=>({s:stu(sid),t:tally(recs.filter(r=>r.student_id===sid))}))
+    .sort((a,b)=>a.t.rate-b.t.rate || a.s.id.localeCompare(b.s.id));
+  const shown = S.showAll ? people : people.slice(0,10);
+  const notes = db.notices.filter(inScope).sort((a,b)=>b.sent_at.localeCompare(a.sent_at)).slice(0,8);
+
+  const head = `<h2>${teacherOnly?"出缺席統計":"出缺席儀表板"}</h2>
+  <p class="sub">${teacherOnly?"只顯示你負責的班級。":"全校出缺席一覽。"}目前範圍：<b>${scope}</b></p>
+  <div class="bar filters">${teacherOnly?teacherSelect():""}
+    <select id="fmonth" aria-label="選擇月份">${opts([...months.map(m=>[m,periodLabel(m)]),["all","全部月份"]],S.month)}</select>
+    <select id="fdcls" aria-label="選擇班級">${opts([["all",teacherOnly?"我的全部班級":"全部班級"],...allowed.map(c=>[c.id,c.name])],S.dcls)}</select>
+    <button class="btn push" data-act="csv">匯出月報表 CSV</button></div>`;
+  if(!recs.length) return head+`<div class="empty">${scope}還沒有出缺席紀錄。請換一個月份，或先到「老師 → 點名」送出點名。</div>`;
+
+  return head+`
+  <div class="tiles">
+    <div class="tile hero"><span>最近一週出席率（${W?weekLabel(W.w):""}）</span>${rateHTML(W&&W.t.rate)}<small>${S.month==="all"?"全部月份":periodLabel(S.month).split("（")[0]}出席率 ${rateHTML(T.rate)}</small></div>
+    <div class="tile"><span>出席</span>${num("出席",T.出席)}<small>應到 ${T.total} 堂</small></div>
+    <div class="tile"><span>請假</span>${num("請假",T.請假)}</div>
+    <div class="tile"><span>遲到</span>${num("遲到",T.遲到)}</div>
+    <div class="tile"><span>缺席</span>${num("缺席",T.缺席)}</div>
+    <div class="tile"><span>連續缺席提醒</span><b class="${alerts.length?"bad":"good"}">${alerts.length}</b><small>人</small></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>每週出席率</h3><p class="cap">每月 4 週，週一到週日為一週；50% 以上綠色，未滿 50% 紅色。</p>
+      <div class="bars">${weeks.slice().reverse().map(x=>barRow(weekLabel(x.w),x.t.rate,x.t.total?`${x.t.total} 堂`:"尚未上課")).join("")}</div></div>
+    <div class="card"><h3>班級出席率</h3><p class="cap">${scope}，各班（出席＋遲到）÷ 應到。</p>
+      <div class="bars">${ids.map(cid=>{const t=tally(recs.filter(r=>r.class_id===cid));return barRow(cname(cid),t.rate,`${t.total} 堂`)}).join("")}</div></div>
+  </div>
+
+  <div class="card alert"><h3>連續缺席提醒 <span class="note">連續缺席 ≥ 2 次，請假不算缺席</span></h3>
+  ${alerts.length?`<div class="wrap"><table><thead><tr><th>學生</th><th>班級</th><th class="num">連續次數</th><th>最近缺席日</th><th>家長回覆</th></tr></thead><tbody>
+    ${alerts.map(a=>`<tr class="warn"><td><b>${a.s.name}</b> ${a.s.grade}</td><td>${cname(a.cid)}</td><td class="num"><span class="redbadge">${a.n} 次</span></td><td>${md(a.last)}</td><td>${noticeState(a.notice)}</td></tr>`).join("")}
+  </tbody></table></div>`:`<p class="good" style="margin:0">目前沒有連續缺席 2 次以上的學生。</p>`}</div>
+
+  <div class="card"><div class="cardhead"><div><h3>個人出席率</h3><p class="cap">由低到高排序${S.showAll?"":"，顯示前 10 名"}；紅底為連續缺席學生。</p></div>
+    ${people.length>10?`<button class="btn small" data-act="toggle-all">${S.showAll?"只顯示前 10 名":`顯示全部 ${people.length} 位`}</button>`:""}</div>
+  <div class="wrap"><table><thead><tr><th>學生</th><th class="num">應到</th><th class="num">出席</th><th class="num">請假</th><th class="num">遲到</th><th class="num">缺席</th><th class="num">出席率</th></tr></thead><tbody>
+    ${shown.map(p=>`<tr class="${alertKeys.has(p.s.id)?"warn":""}"><td><b>${p.s.name}</b> ${p.s.grade}</td><td class="num">${p.t.total}</td><td class="num">${num("出席",p.t.出席)}</td><td class="num">${num("請假",p.t.請假)}</td><td class="num">${num("遲到",p.t.遲到)}</td><td class="num">${num("缺席",p.t.缺席)}</td><td class="num">${rateHTML(p.t.rate)}</td></tr>`).join("")}
+  </tbody></table></div></div>
+
+  <div class="card"><h3>最近通知追蹤</h3><p class="cap">家長通知：已發送 → 已讀 → 已回覆</p>
+  ${notes.length?`<div class="wrap"><table><thead><tr><th>發送時間</th><th>學生</th><th>班級</th><th>類型</th><th>狀態</th></tr></thead><tbody>
+    ${notes.map(n=>`<tr><td>${hm(n.sent_at)}</td><td>${stu(n.student_id).name}</td><td>${cname(n.class_id)}</td><td>${n.type}</td><td>${noticeState(n)}</td></tr>`).join("")}
+  </tbody></table></div>`:`<p class="note" style="margin:0">這段期間沒有發出通知。</p>`}</div>
+  <p class="note">出席率 =（出席＋遲到）÷ 應到堂數；請假計入應到但不計入出席。</p>`;
+}
+
+/* 匯出月報表 CSV（加 UTF-8 BOM，Excel 開啟不亂碼） */
+function exportCSV(){
+  const teacherOnly = S.role==="teacher";
+  const allowed = teacherOnly ? db.classes.filter(c=>c.teacher===S.teacher) : db.classes;
+  const ids = S.dcls==="all" ? allowed.map(c=>c.id) : [S.dcls];
+  const rows = [["月份","班級","學號","學生","出席","缺席","請假","遲到","應到","出席率"]];
+  ids.forEach(cid=>roster(cid).forEach(s=>{
+    const t = tally(db.attendance.filter(r=>r.class_id===cid&&r.student_id===s.id&&inPeriod(r.date,S.month)));
+    if(t.total) rows.push([periodLabel(S.month),cname(cid),s.id,s.name,t.出席,t.缺席,t.請假,t.遲到,t.total,pct(t.rate)]);
+  }));
+  if(rows.length===1){ S.flash={err:true,text:"這個月份與班級沒有出缺席紀錄，無法匯出。請換一個月份。"}; return; }
+  const csv = "﻿"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const filename = `出缺席月報表_${S.month==="all"?"全部":S.month+"起4週"}.csv`;
+  const ok = `已匯出月報表 CSV（${rows.length-1} 筆）。`;
+  if(DL){                              // 在 claude.ai 分享連結中：透過平台的下載功能（會跳出確認）
+    DL.save({filename,data:csv})
+      .then(()=>{S.flash={text:ok};render()})
+      .catch(e=>{ if(e&&e.code==="declined") return; S.flash={err:true,text:"這個檢視畫面無法下載檔案，請改用離線 html 開啟後再匯出。"};render() });
+    return;
+  }
+  // 離線開啟 html：用一般的瀏覽器下載
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  S.flash = {text:ok};
+}
+// 分享連結（claude.ai）提供的下載功能；離線開啟時為 null
+let DL = null;
+try{ window.claude?.use?.("downloads").then(x=>{DL=x}).catch(()=>{}) }catch(e){}
+
+/* =========================================================
+   畫面切換與事件
+   ========================================================= */
+function render(){
+  chrome();
+  let h="";
+  if(S.role==="desk")    h = [deskClasses,deskStudents,()=>flashHTML()+dashboard(false)][S.tab]();
+  if(S.role==="teacher") h = [teacherView,teacherRollcall,()=>flashHTML()+dashboard(true)][S.tab]();
+  if(S.role==="parent")  h = [parentView,parentInbox][S.tab]();
+  if(S.flash) h = flashHTML()+h;                         // 畫面本身沒顯示的訊息，放在最上方
+  $("main").innerHTML = h;
+  if(S.role==="parent" && S.tab===1) chrome();          // 已讀後更新未讀數字
+  const ch = $("chat"); if(ch) ch.scrollTop = ch.scrollHeight;   // 對話捲到最新一則
+}
+
+document.addEventListener("click",e=>{
+  const r=e.target.closest("[data-role]"); if(r){S.role=r.dataset.role;S.tab=0;render();return}
+  const t=e.target.closest("[data-tab]"); if(t){S.tab=+t.dataset.tab;render();return}
+  const s=e.target.closest("[data-sid]"); if(s){S.pickStudent=s.dataset.sid;render();return}
+  const m=e.target.closest("[data-mark]"); if(m){S.draft.marks[m.dataset.mark]=m.dataset.st;render();$("main").querySelector(`[data-mark="${m.dataset.mark}"][data-st="${m.dataset.st}"]`)?.focus();return}
+  const rp=e.target.closest("[data-reply]"); if(rp){replyNotice(rp.dataset.reply,rp.dataset.kind);render();return}
+  const a=e.target.closest("[data-act]"); if(!a) return;
+  if(a.dataset.act==="submit-roll") submitRollcall();
+  if(a.dataset.act==="all-present") Object.keys(S.draft.marks).forEach(k=>S.draft.marks[k]="出席");
+  if(a.dataset.act==="csv") exportCSV();
+  if(a.dataset.act==="toggle-all") S.showAll=!S.showAll;
+  if(a.dataset.act==="form-student") S.form="student";
+  if(a.dataset.act==="form-class") S.form="class";
+  if(a.dataset.act==="form-cancel") S.form=null;
+  render();
+});
+document.addEventListener("change",e=>{
+  const id=e.target.id, v=e.target.value;
+  if(id==="frole"){S.role=v;S.tab=0;S.form=null;render()}
+  if(id==="fcls"){S.cls=v;render()}
+  if(id==="fteacher"){S.teacher=v;S.att.cls=null;S.draft=null;S.dcls="all";render()}
+  if(id==="fguardian"){S.guardian=v;render()}
+  if(id==="fpcls"){S.pcls=v;S.guardian=roster(v).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"))[0].guardian;render()}   // 換課程 → 選該課第一位家長
+  if(id==="fattcls"){S.att.cls=v;render()}
+  if(id==="fattdate"){ if(!v){S.flash={err:true,text:"請選擇點名日期。"}} else S.att.date=v; render() }
+  if(id==="fmonth"){S.month=v;render()}
+  if(id==="fdcls"){S.dcls=v;render()}
+});
+// 新增資料表單送出（不會離開頁面）
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="fstudent") addStudent(e.target);
+  if(e.target.id==="fclass") addClass(e.target);
+  render();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="fq"){S.q=e.target.value;const p=e.target.selectionStart;render();const i=$("fq");i.focus();i.setSelectionRange(p,p)}
+});
+$("reset").onclick=()=>{db=seed();save();Object.assign(S,{pickStudent:null,cls:"all",q:"",draft:null,month:null,dcls:"all",showAll:false,form:null,pcls:null,att:{cls:null,date:todayStr()}});S.flash={text:"已重設展示資料（含 11 月起的歷史紀錄）。"};render()};
+save();render();
+</script>
+</body>
+</html>
